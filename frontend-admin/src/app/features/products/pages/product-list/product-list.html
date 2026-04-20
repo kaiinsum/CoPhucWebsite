@@ -1,0 +1,272 @@
+<div class="page-shell">
+  <div class="page-header">
+    <div class="title-block">
+      <div class="page-title">Products</div>
+      <div class="page-subtitle">Quản lý toàn bộ sản phẩm đang bán, cho thuê và may đo</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-secondary btn-sm" type="button">Nhập dữ liệu</button>
+      <button class="btn btn-primary" [routerLink]="['/products/new']">
+        <i class="fas fa-plus"></i>
+        Thêm sản phẩm
+      </button>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-toolbar product-toolbar">
+      <div class="toolbar-group flex-1">
+        <div class="toolbar-search">
+          <i class="fas fa-search"></i>
+          <input
+            class="input"
+            placeholder="Tìm kiếm sản phẩm, SKU, tag"
+            [(ngModel)]="searchTerm"
+            (input)="onSearchInput()"
+            (keyup.enter)="applyFilters()"
+          />
+        </div>
+      </div>
+      <div class="toolbar-group bulk-toolbar-group">
+        <span class="bulk-summary">
+          {{
+            selectedCount > 0
+              ? 'Đã chọn ' + selectedCount + ' sản phẩm'
+              : 'Chọn nhiều sản phẩm để thao tác hàng loạt'
+          }}
+        </span>
+        <div class="bulk-action-row">
+          <select
+            class="select bulk-select"
+            [(ngModel)]="bulkAction"
+            [disabled]="!selectedCount || isBulkRunning"
+          >
+            <option value="">Chọn thao tác</option>
+            @for (option of bulkActionOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+          <button
+            class="btn btn-secondary btn-sm"
+            type="button"
+            (click)="applyBulkAction()"
+            [disabled]="!selectedCount || !bulkAction || isBulkRunning"
+          >
+            @if (isBulkRunning) {
+              Đang áp dụng...
+            } @else {
+              Áp dụng
+            }
+          </button>
+          @if (selectedCount > 0) {
+            <button class="btn btn-ghost btn-sm" type="button" (click)="clearSelection()">
+              Bỏ chọn
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-grid">
+      <div class="filter-field">
+        <span class="filter-label">Trạng thái</span>
+        <select class="select" [(ngModel)]="statusFilter" (change)="applyFilters()">
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <span class="filter-label">Danh mục</span>
+        <select
+          class="select"
+          [(ngModel)]="categoryFilter"
+          (change)="applyFilters()"
+          [disabled]="filtersLoading"
+        >
+          <option value="">Tất cả danh mục</option>
+          @for (category of categories; track category.id) {
+            <option [value]="category.id">{{ category.name }} ({{ category.count }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <span class="filter-label">Sắp xếp</span>
+        <select class="select" [(ngModel)]="sortFilter" (change)="applyFilters()">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-ghost btn-sm" type="button" (click)="resetFilters()">Reset</button>
+        <button class="btn btn-secondary btn-sm" type="button" (click)="applyFilters()">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    @if (filtersError) {
+      <div class="filter-error">{{ filtersError }}</div>
+    }
+    @if (actionSuccess) {
+      <div class="action-feedback success">{{ actionSuccess }}</div>
+    }
+    @if (loadError && products.length > 0) {
+      <div class="action-feedback error">{{ loadError }}</div>
+    }
+
+    @if (loadError && products.length === 0) {
+      <div class="empty-state">{{ loadError }}</div>
+    } @else if (isLoading && products.length === 0) {
+      <div class="empty-state">Đang tải sản phẩm...</div>
+    } @else if (products.length === 0) {
+      <div class="empty-state">Không tìm thấy sản phẩm phù hợp.</div>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="checkbox-cell">
+              <input
+                class="row-checkbox"
+                type="checkbox"
+                [checked]="allVisibleSelected"
+                [indeterminate]="someVisibleSelected"
+                [disabled]="isBulkRunning"
+                (change)="toggleSelectAll($event)"
+                aria-label="Chọn tất cả sản phẩm đang hiển thị"
+              />
+            </th>
+            <th>Sản phẩm</th>
+            <th>Giá</th>
+            <th>Tồn kho</th>
+            <th>Trạng thái</th>
+            <th>Cập nhật</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of products; track product.id) {
+            <tr [class.row-selected]="isSelected(product.id)">
+              <td class="checkbox-cell">
+                <input
+                  class="row-checkbox"
+                  type="checkbox"
+                  [checked]="isSelected(product.id)"
+                  [disabled]="isBulkRunning"
+                  (change)="toggleSelection(product.id, $event)"
+                  [attr.aria-label]="'Chọn sản phẩm ' + product.name"
+                />
+              </td>
+              <td>
+                <div class="item-cell">
+                  <img class="item-thumb" [src]="product.image" [alt]="product.name" />
+                  <div class="min-w-0">
+                    <div class="item-title">{{ product.name }}</div>
+                    <div class="item-meta">{{ product.category }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="price-stack">
+                  <div class="price-main">{{ product.price }}</div>
+                  @if (product.rentPrice) {
+                    <div class="price-sub">Thuê: {{ product.rentPrice }}</div>
+                  }
+                  @if (product.deposit) {
+                    <div class="price-sub">Cọc: {{ product.deposit }}</div>
+                  }
+                </div>
+              </td>
+              <td>{{ product.stock }}</td>
+              <td>
+                <span [class]="statusMeta[product.status].class">
+                  {{ statusMeta[product.status].label }}
+                </span>
+              </td>
+              <td class="text-sm text-primary-500">{{ product.updatedAt }}</td>
+              <td>
+                <div class="table-actions table-actions-tight">
+                  <button class="btn btn-ghost btn-sm" (click)="onView(product)" [disabled]="isBulkRunning">
+                    Xem
+                  </button>
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    (click)="onEdit(product)"
+                    [disabled]="isBulkRunning"
+                  >
+                    Sửa
+                  </button>
+                  @if (product.status !== 'archive') {
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      (click)="onArchive(product)"
+                      [disabled]="isBulkRunning || statusUpdatingIds.has(product.id)"
+                    >
+                      @if (statusUpdatingIds.has(product.id)) {
+                        Đang cập nhật...
+                      } @else {
+                        Lưu trữ
+                      }
+                    </button>
+                  } @else {
+                    <button
+                      class="btn btn-ghost btn-sm"
+                      (click)="onRestore(product)"
+                      [disabled]="isBulkRunning || statusUpdatingIds.has(product.id)"
+                    >
+                      @if (statusUpdatingIds.has(product.id)) {
+                        Đang cập nhật...
+                      } @else {
+                        Khôi phục
+                      }
+                    </button>
+                  }
+                  @if (isSuperAdmin()) {
+                    <button
+                      class="btn btn-ghost btn-sm text-error"
+                      (click)="onDelete(product)"
+                      [disabled]="isBulkRunning || deletingIds.has(product.id)"
+                      title="Xóa vĩnh viễn"
+                      aria-label="Xóa vĩnh viễn"
+                    >
+                      @if (deletingIds.has(product.id)) {
+                        Đang xóa...
+                      } @else {
+                        Xóa
+                      }
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <div class="table-footer">
+      <span class="text-sm text-primary-500">
+        Hiển thị {{ products.length }} / {{ total }} sản phẩm
+      </span>
+      @if (products.length < total) {
+        <button
+          class="btn btn-secondary btn-sm load-more-btn"
+          type="button"
+          (click)="loadMore()"
+          [disabled]="isLoading || isLoadingMore || isBulkRunning"
+        >
+          @if (isLoadingMore) {
+            <span class="spinner" aria-hidden="true"></span>
+            Đang tải...
+          } @else {
+            Tải thêm
+          }
+        </button>
+      }
+    </div>
+  </div>
+</div>

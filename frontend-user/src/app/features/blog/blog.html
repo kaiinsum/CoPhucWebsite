@@ -1,0 +1,129 @@
+﻿<!-- Blog Page -->
+<div class="blog-page">
+  <section class="blog-hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="hero-greeting">Tạp chí cổ phục</p>
+        <h1 class="hero-name">Phong Hoa Cổ Phục</h1>
+        <p class="hero-desc">
+          {{
+            featuredBlog?.excerpt ||
+              'Khám phá câu chuyện, nghiên cứu và cảm hứng về trang phục truyền thống Việt Nam. Mỗi bài viết là một lát cắt văn hóa, từ phục dựng đến đời sống đương đại.'
+          }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="trending-section" *ngIf="trendingTopics.length > 0">
+    <div class="container">
+      <div class="trending-row">
+        <div class="trending-title">
+          <i class="fas fa-bolt"></i>
+          Chủ đề thịnh hành
+        </div>
+        <button class="explore-btn" type="button" (click)="resetFilters()">Khám phá tất cả</button>
+      </div>
+      <div class="trending-pill">
+        <button
+          class="topic-chip"
+          *ngFor="let topic of trendingTopics"
+          (click)="onTopicClick(topic)"
+        >
+          <span class="topic-avatar">{{ getInitial(topic.label) }}</span>
+          <span>{{ topic.label }}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="trending-search">
+    <div class="container">
+      <div class="trending-search-header">
+        <h4 class="section-title">Bài viết nổi bật</h4>
+      </div>
+      <div class="search-bar">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          placeholder="Tìm kiếm bài viết..."
+          (input)="onSearch($event)"
+          [value]="searchTerm"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="blog-body">
+    <div class="container body-grid">
+      <aside class="sidebar">
+        <div class="sidebar-card about-card">
+          <img class="about-avatar" [src]="getAuthorAvatar(featuredBlog)" alt="Author" />
+          <h3>{{ getAuthorName(featuredBlog) }}</h3>
+          <span class="about-role">Founder & Editor</span>
+          <p>Yêu cổ phục Việt Nam, chia sẻ kiến thức và câu chuyện truyền cảm hứng.</p>
+          <div class="about-social">
+            <a href="#"><i class="fab fa-twitter"></i></a>
+            <a href="#"><i class="fab fa-facebook-f"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+          </div>
+        </div>
+
+        <div class="sidebar-card tag-card" *ngIf="tagCloud.length > 0">
+          <h4>Tag Cloud</h4>
+          <div class="tag-cloud">
+            <button class="tag-chip" *ngFor="let tag of tagCloud" (click)="onTagClick(tag)">
+              #{{ tag }}
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-card recent-card" *ngIf="recentBlogs.length > 0">
+          <h4>Bài viết gần đây</h4>
+          <div class="mini-post" *ngFor="let blog of recentBlogs">
+            <img [src]="blog.thumbnail || 'assets/images/pos1.jpg'" [alt]="blog.title" />
+            <div>
+              <a [routerLink]="['/blog', blog.slug]">{{ blog.title }}</a>
+              <span>{{ formatDate(blog.published_at || blog.created_at) }}</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="feed">
+        <article class="feed-card" *ngFor="let blog of filteredBlogs">
+          <div class="card-media">
+            <img [src]="blog.thumbnail || 'assets/images/pos1.jpg'" [alt]="blog.title" />
+            <span class="card-category">{{ getCategoryName(blog.category_id) }}</span>
+          </div>
+          <div class="card-content">
+            <div class="card-meta">
+              <span
+                ><i class="far fa-calendar"></i
+                >{{ formatDate(blog.published_at || blog.created_at) }}</span
+              >
+              <span><i class="far fa-clock"></i>{{ getReadingTime(blog) }} phút đọc</span>
+              <span><i class="far fa-eye"></i>{{ blog.views }}</span>
+            </div>
+            <h3>{{ blog.title }}</h3>
+            <p>{{ blog.excerpt }}</p>
+            <div class="card-tags" *ngIf="blog.tags.length">
+              <span *ngFor="let tag of blog.tags | slice: 0 : 2">#{{ tag }}</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-author">
+                <img [src]="getAuthorAvatar(blog)" [alt]="getAuthorName(blog)" />
+                <span>{{ getAuthorName(blog) }}</span>
+              </div>
+              <a class="read-link" [routerLink]="['/blog', blog.slug]">Đọc tiếp</a>
+            </div>
+          </div>
+        </article>
+
+        <div class="no-results" *ngIf="filteredBlogs.length === 0">
+          Không tìm thấy bài viết phù hợp.
+        </div>
+      </main>
+    </div>
+  </section>
+</div>

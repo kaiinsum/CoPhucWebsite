@@ -1,0 +1,327 @@
+<header class="header">
+  <!-- Top Navigation Bar -->
+  <div class="top-bar">
+    <div class="container">
+      <nav class="top-nav">
+        <ul class="nav-menu-top">
+          <li>
+            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+              >TRANG CHỦ</a
+            >
+          </li>
+          <li><a routerLink="/products" routerLinkActive="active">SẢN PHẨM</a></li>
+          <li><a routerLink="/about" routerLinkActive="active">GIỚI THIỆU</a></li>
+          <li><a routerLink="/services" routerLinkActive="active">DỊCH VỤ</a></li>
+          <li><a routerLink="/blog" routerLinkActive="active">BLOG</a></li>
+          <li><a routerLink="/contact" routerLinkActive="active">LIÊN HỆ</a></li>
+        </ul>
+
+        <div class="social-icons">
+          <div class="notification-wrapper" (click)="$event.stopPropagation()">
+            <a href="#" class="icon-bell" aria-label="Thong bao" (click)="toggleNotifications($event)">
+              <i class="fas fa-bell"></i>
+              @if (unreadCount > 0) {
+                <span class="notification-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+              }
+            </a>
+            <app-notification-panel
+              [show]="showNotificationPanel"
+              [isLoggedIn]="!!currentUser"
+              [notifications]="notifications"
+              [isLoading]="notificationsLoading"
+              [error]="notificationsError"
+              (register)="goToRegister()"
+              (login)="goToLogin()"
+            ></app-notification-panel>
+          </div>
+          <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+          <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a href="#" aria-label="Youtube"><i class="fab fa-youtube"></i></a>
+          <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Main Header with Logo -->
+  <div class="main-header">
+    <div class="container">
+      <div class="header-content">
+        <!-- Search Bar -->
+        <div class="search-bar search-shell" [class.is-open]="isSearchSurfaceOpen('desktop')">
+          <input
+            type="text"
+            placeholder="Tìm kiếm..."
+            [(ngModel)]="searchQuery"
+            (focus)="onSearchFocus('desktop')"
+            (ngModelChange)="onSearchQueryChange($event)"
+            (keydown)="onSearchKeydown($event)"
+          />
+          <button class="search-btn" aria-label="Tìm kiếm" (click)="onSearchSubmit()">
+            <i class="fas fa-search"></i>
+          </button>
+          @if (isSearchSurfaceOpen('desktop') && hasSearchDropdownContent) {
+            <div class="search-dropdown" role="listbox" aria-label="Gợi ý tìm kiếm">
+              @if (searchQuery.trim() && searchSuggestions.length) {
+                <div class="search-dropdown-section">
+                  <p class="search-dropdown-title">Từ khóa liên quan</p>
+                  @for (suggestion of searchSuggestions; track suggestion.label) {
+                    <button
+                      class="search-suggestion-item"
+                      [class.is-active]="isSearchOptionActive('suggestion', $index)"
+                      [attr.data-search-option-index]="$index"
+                      type="button"
+                      (click)="applySuggestedSearch(suggestion.label)"
+                    >
+                      <span class="search-suggestion-icon">
+                        <i
+                          class="fas"
+                          [class.fa-search]="suggestion.type === 'product'"
+                          [class.fa-tag]="suggestion.type === 'category'"
+                          [class.fa-lightbulb]="suggestion.type === 'keyword'"
+                        ></i>
+                      </span>
+                      <span class="search-suggestion-content">
+                        <strong>{{ suggestion.label }}</strong>
+                        @if (suggestion.meta) {
+                          <small>{{ suggestion.meta }}</small>
+                        }
+                      </span>
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (filteredSearchHistory.length) {
+                <div class="search-dropdown-section">
+                  <p class="search-dropdown-title">Lịch sử tìm kiếm</p>
+                  @for (term of filteredSearchHistory; track term) {
+                    <button
+                      class="search-suggestion-item search-history-item"
+                      [class.is-active]="isSearchOptionActive('history', $index)"
+                      [attr.data-search-option-index]="searchSuggestions.length + $index"
+                      type="button"
+                      (click)="applySuggestedSearch(term)"
+                    >
+                      <span class="search-suggestion-icon">
+                        <i class="fas fa-history"></i>
+                      </span>
+                      <span class="search-suggestion-content">
+                        <strong>{{ term }}</strong>
+                        <small>Trình duyệt của bạn</small>
+                      </span>
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (isSearchingSuggestions) {
+                <p class="search-dropdown-state">Đang tìm gợi ý phù hợp...</p>
+              } @else if (searchQuery.trim() && !searchSuggestions.length && !filteredSearchHistory.length) {
+                <p class="search-dropdown-state">
+                  Chưa có gợi ý phù hợp. Bạn có thể bấm tìm kiếm để xem toàn bộ kết quả.
+                </p>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Centered Logo -->
+        <div class="logo-center">
+          <a routerLink="/">
+            <div class="logo-row">
+              <img
+                src="/assets/images/brand/logo-main.png"
+                alt="Áo Dài Ngũ Thân"
+                width="120"
+                height="40"
+              />
+              <img src="/assets/images/brand/logo-sub.png" alt="Phục" width="60" height="40" />
+            </div>
+          </a>
+        </div>
+
+        <!-- Auth Buttons -->
+        <div class="auth-buttons">
+          <button class="btn-cart" aria-label="Giỏ hàng" (click)="goToCart()">
+            <i class="fas fa-shopping-bag"></i>
+            <span class="cart-count">{{ cartCount }}</span>
+          </button>
+
+          <!-- Show when not logged in -->
+          @if (!currentUser) {
+            <button class="btn btn-login" routerLink="/login">ĐĂNG NHẬP</button>
+            <button class="btn btn-signup" routerLink="/register">ĐĂNG KÝ</button>
+          }
+
+          <!-- Show when logged in -->
+          @if (currentUser) {
+            <div class="user-menu-container">
+              <button class="user-avatar-btn" (click)="toggleUserMenu()" aria-label="User menu">
+                <img [src]="getUserAvatar()" [alt]="currentUser.fullName" class="avatar-img" />
+                <span class="user-name">{{ currentUser.fullName }}</span>
+                <i class="fas fa-chevron-down"></i>
+              </button>
+
+              <!-- Dropdown menu -->
+              @if (showUserMenu) {
+                <div class="user-dropdown">
+                  <div class="user-info">
+                    <img
+                      [src]="getUserAvatar()"
+                      [alt]="currentUser.fullName"
+                      class="dropdown-avatar"
+                    />
+                    <div class="user-details">
+                      <p class="user-full-name">{{ currentUser.fullName }}</p>
+                      <p class="user-email">{{ currentUser.email }}</p>
+                    </div>
+                  </div>
+                  <hr />
+                  <ul class="dropdown-menu">
+                    <li>
+                      <a routerLink="/profile/overview" (click)="closeUserMenu()">
+                        <i class="fas fa-user"></i> Hồ sơ cá nhân
+                      </a>
+                    </li>
+                    <li>
+                      <a routerLink="/profile/orders" (click)="closeUserMenu()">
+                        <i class="fas fa-shopping-bag"></i> Đơn hàng của tôi
+                      </a>
+                    </li>
+                    <li>
+                      <a routerLink="/profile/wallet" (click)="closeUserMenu()">
+                        <i class="fas fa-wallet"></i> Ví & tích điểm
+                      </a>
+                    </li>
+                    <li>
+                      <button (click)="onLogout()">
+                        <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Menu Toggle -->
+  <button class="mobile-toggle" (click)="toggleMenu()" [class.active]="menuOpen">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" [class.active]="menuOpen">
+    <div class="mobile-search search-shell" [class.is-open]="isSearchSurfaceOpen('mobile')">
+      <input
+        type="text"
+        placeholder="Tìm kiếm..."
+        [(ngModel)]="searchQuery"
+        (focus)="onSearchFocus('mobile')"
+        (ngModelChange)="onSearchQueryChange($event)"
+        (keydown)="onSearchKeydown($event)"
+      />
+      <button class="search-btn" (click)="onSearchSubmit()">
+        <i class="fas fa-search"></i>
+      </button>
+      @if (isSearchSurfaceOpen('mobile') && hasSearchDropdownContent) {
+        <div class="search-dropdown" role="listbox" aria-label="Gợi ý tìm kiếm">
+          @if (searchQuery.trim() && searchSuggestions.length) {
+            <div class="search-dropdown-section">
+              <p class="search-dropdown-title">Từ khóa liên quan</p>
+              @for (suggestion of searchSuggestions; track suggestion.label) {
+                    <button
+                      class="search-suggestion-item"
+                      [class.is-active]="isSearchOptionActive('suggestion', $index)"
+                      [attr.data-search-option-index]="$index"
+                      type="button"
+                      (click)="applySuggestedSearch(suggestion.label)"
+                    >
+                  <span class="search-suggestion-icon">
+                    <i
+                      class="fas"
+                      [class.fa-search]="suggestion.type === 'product'"
+                      [class.fa-tag]="suggestion.type === 'category'"
+                      [class.fa-lightbulb]="suggestion.type === 'keyword'"
+                    ></i>
+                  </span>
+                  <span class="search-suggestion-content">
+                    <strong>{{ suggestion.label }}</strong>
+                    @if (suggestion.meta) {
+                      <small>{{ suggestion.meta }}</small>
+                    }
+                  </span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (filteredSearchHistory.length) {
+            <div class="search-dropdown-section">
+              <p class="search-dropdown-title">Lịch sử tìm kiếm</p>
+              @for (term of filteredSearchHistory; track term) {
+                <button
+                  class="search-suggestion-item search-history-item"
+                  [class.is-active]="isSearchOptionActive('history', $index)"
+                  [attr.data-search-option-index]="searchSuggestions.length + $index"
+                  type="button"
+                  (click)="applySuggestedSearch(term)"
+                >
+                  <span class="search-suggestion-icon">
+                    <i class="fas fa-history"></i>
+                  </span>
+                  <span class="search-suggestion-content">
+                    <strong>{{ term }}</strong>
+                    <small>Trình duyệt của bạn</small>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (isSearchingSuggestions) {
+            <p class="search-dropdown-state">Đang tìm gợi ý phù hợp...</p>
+          } @else if (searchQuery.trim() && !searchSuggestions.length && !filteredSearchHistory.length) {
+            <p class="search-dropdown-state">
+              Chưa có gợi ý phù hợp. Bạn có thể bấm tìm kiếm để xem toàn bộ kết quả.
+            </p>
+          }
+        </div>
+      }
+    </div>
+
+    <ul>
+      <li>
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="toggleMenu()"
+          >TRANG CHỦ</a
+        >
+      </li>
+      <li>
+        <a routerLink="/products" routerLinkActive="active" (click)="toggleMenu()">SẢN PHẨM</a>
+      </li>
+      <li>
+        <a routerLink="/about" routerLinkActive="active" (click)="toggleMenu()">GIỚI THIỆU</a>
+      </li>
+      <li>
+        <a routerLink="/services" routerLinkActive="active" (click)="toggleMenu()">DỊCH VỤ</a>
+      </li>
+      <li><a routerLink="/blog" routerLinkActive="active" (click)="toggleMenu()">BLOG</a></li>
+      <li><a routerLink="/contact" routerLinkActive="active" (click)="toggleMenu()">LIÊN HỆ</a></li>
+    </ul>
+
+    <div class="mobile-auth">
+      <button class="btn btn-outline" routerLink="/login" (click)="toggleMenu()">ĐĂNG NHẬP</button>
+      <button class="btn btn-primary" routerLink="/register" (click)="toggleMenu()">ĐĂNG KÝ</button>
+    </div>
+  </div>
+</header>
